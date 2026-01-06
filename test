@@ -1,0 +1,248 @@
+# SageMath script: C2_driver.sage
+from sage.all import *
+from itertools import product, combinations_with_replacement
+
+############################
+# 0) Build reduced graph
+############################
+
+def build_caterpillar_reduced(spine_ells, branch_multisets):
+    """
+    spine_ells: tuple length 6, each in {2,3,4}
+    branch_multisets: list length 7 (for x0..x6),
+        branch_multisets[i] is a list like [2,4,4] meaning
+        at x_i there are 3 skeleton-leaf branches of lengths 2,4,4.
+    Reduced graph contains:
+      - skeleton vertices x0..x6 and all branch endpoints y_{i,j}
+      - all internal deg2 vertices along each thread
+    Leaves are NOT explicit.
+    """
+    adj = {}
+    typ = {}  # 'skel' or 'deg2'
+
+    def addv(v,t):
+        if v not in adj:
+            adj[v]=set()
+            typ[v]=t
+
+    def adde(u,v):
+        adj[u].add(v); adj[v].add(u)
+
+    # spine skeleton vertices
+    for i in range(7):
+        addv(f"x{i}", 'skel')
+
+    # add spine threads
+    for i,ell in enumerate(spine_ells, start=1):
+        u=f"x{i-1}"; v=f"x{i}"
+        prev=u
+        for k in range(1, ell):
+            if k==ell-1:
+                adde(prev, v)
+            else:
+                z=f"zs_{i}_{k}"
+                addv(z,'deg2')
+                adde(prev, z)
+                prev=z
+
+    # add branches
+    for i, multiset in enumerate(branch_multisets):
+        xi=f"x{i}"
+        for j, tau in enumerate(multiset, start=1):
+            yi=f"y_{i}_{j}"
+            addv(yi,'skel')
+            prev=xi
+            for k in range(1, tau):
+                if k==tau-1:
+                    adde(prev, yi)
+                else:
+                    z=f"zb_{i}_{j}_{k}"
+                    addv(z,'deg2')
+                    adde(prev, z)
+                    prev=z
+
+    return adj, typ
+
+
+############################
+# 1) Symbolic d2, d3 on reduced graph with leaf-count variables
+############################
+
+def make_polynomial_system(adj, typ):
+    """
+    Variables:
+      c0,c1,c2
+      For each skeleton vertex v: d_v, L_v
+    Constraints:
+      (A) degree relation: d_v - degS(v) - L_v = 0
+      (B) WL3 on every reduced vertex (skel and deg2)
+      (C) leaf-implication: L_v * (d2(v) - c0*d_v - c1 - c2) = 0
+      (Optional) fix x0,x6 as leaves: d=1, L=0  (recommended for diameter-window use)
+    """
+    # collect skeleton vertices
+    skels = [v for v in adj if typ[v]=='skel']
+    deg2s = [v for v in adj if typ[v]=='deg2']
+
+    # variable names
+    varnames = ["c0","c1","c2"]
+    for v in skels:
+        varnames += [f"d_{v}", f"L_{v}"]
+
+    R = PolynomialRing(QQ, varnames, order='degrevlex')
+    gens = R.gens_dict()
+
+    c0 = gens["c0"]; c1=gens["c1"]; c2=gens["c2"]
+
+    # degree maps
+    d = {}
+    L = {}
+    for v in skels:
+        d[v] = gens[f"d_{v}"]
+        L[v] = gens[f"L_{v}"]
+    for v in deg2s:
+        d[v] = R(2)
+
+    def degS(v):
+        # in this reduced model, each incident skeleton edge contributes one deg2 neighbor
+        # so skeleton-degree equals number of neighbors in reduced graph
+        return len(adj[v]) if typ[v]=='skel' else 2
+
+    def d2(v):
+        if typ[v]=='deg2':
+            return sum(d[u] for u in adj[v])
+        # skeleton vertex: deg2-neighbors plus L(v) leaf neighbors of degree 1
+        return sum(d[u] for u in adj[v]) + L[v]
+
+    def d3(v):
+        if typ[v]=='deg2':
+            return sum(d2(u) for u in adj[v])
+        # skeleton vertex: sum over deg2-neighbors + leaves (each leaf contributes d2(leaf)=d(v))
+        return sum(d2(u) for u in adj[v]) + L[v]*d[v]
+
+    polys = []
+
+    # (A) degree relation
+    for v in skels:
+        polys.append(d[v] - R(degS(v)) - L[v])
+
+    # Fix diameter endpoints (recommended)
+    if "x0" in adj and "x6" in adj:
+        polys.append(d["x0"] - 1)
+        polys.append(L["x0"])
+        polys.append(d["x6"] - 1)
+        polys.append(L["x6"])
+
+    # (B) WL3 on all reduced vertices
+    for v in skels + deg2s:
+        dv = d[v]
+        polys.append(d3(v) - (c0*d2(v) + c1*dv + c2))
+
+    # (C) leaf-implication
+    for v in skels:
+        polys.append(L[v] * (d2(v) - (c0*d[v] + c1 + c2)))
+
+    return R, polys
+
+
+############################
+# 2) Grobner check helpers
+############################
+
+def grobner_unsat(R, polys):
+    I = R.ideal(polys)
+    G = I.groebner_basis()
+    return (len(G)==1 and G[0]==1), G
+
+def grobner_kernel_lex(R, polys, elim_vars_prefix=("c0","c1","c2")):
+    """
+    Optional slower stage: switch to lex order for elimination.
+    """
+    varnames = [str(x) for x in R.gens()]
+    Rlex = PolynomialRing(QQ, varnames, order='lex')
+    sub = {R.gen(i): Rlex.gen(i) for i in range(len(varnames))}
+    polys_lex = [Rlex(p.subs(sub)) for p in polys]
+    I = Rlex.ideal(polys_lex)
+    G = I.groebner_basis()
+    return G
+
+
+############################
+# 3) Template enumeration (user tunable)
+############################
+
+def branch_multiset_options(max_branches_per_vertex):
+    """
+    Return all multisets of {2,3,4} of size 0..max_branches_per_vertex
+    represented as sorted lists.
+    """
+    opts = [[]]
+    for k in range(1, max_branches_per_vertex+1):
+        for ms in combinations_with_replacement([2,3,4], k):
+            opts.append(list(ms))
+    return opts
+
+def enumerate_C2(max_branches_per_vertex=1,
+                 spine_ells_set=(2,3,4),
+                 internal_vertices=(1,2,3,4,5),
+                 do_lex_on_survivors=False,
+                 limit_survivors=200):
+    """
+    Enumerate C-2 caterpillar templates:
+      - spine_ells in {2,3,4}^6
+      - branches allowed only at x_i for i in internal_vertices
+      - at each allowed vertex choose a multiset (size <= max_branches_per_vertex)
+    Output: list of surviving templates (unsat==False).
+    """
+    opts = branch_multiset_options(max_branches_per_vertex)
+
+    survivors = []
+    tested = 0
+    killed = 0
+
+    for spine_ells in product(spine_ells_set, repeat=6):
+        # build per-vertex option lists
+        per_vertex_opts = []
+        for i in range(7):
+            if i in internal_vertices:
+                per_vertex_opts.append(opts)
+            else:
+                per_vertex_opts.append([[]])  # no branch at endpoints by default
+
+        for choice in product(*per_vertex_opts):
+            # skip pure-C1 (no branches anywhere) if you want
+            if all(len(choice[i])==0 for i in internal_vertices):
+                continue
+
+            tested += 1
+            adj, typ = build_caterpillar_reduced(spine_ells, list(choice))
+            R, polys = make_polynomial_system(adj, typ)
+            unsat, G = grobner_unsat(R, polys)
+            if unsat:
+                killed += 1
+                continue
+
+            # survivor
+            survivors.append((spine_ells, choice, len(adj), len(R.gens())))
+            if do_lex_on_survivors:
+                # optionally compute lex kernel (may be slow)
+                pass
+
+            if len(survivors) >= limit_survivors:
+                return tested, killed, survivors
+
+    return tested, killed, survivors
+
+
+############################
+# 4) Main
+############################
+
+if __name__ == "__main__":
+    tested, killed, survivors = enumerate_C2(
+        max_branches_per_vertex=1,
+        do_lex_on_survivors=False,
+        limit_survivors=200
+    )
+    print("tested=", tested, "killed=", killed, "survivors=", len(survivors))
+    for s in survivors[:20]:
+        print(s)
