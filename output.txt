@@ -1,0 +1,56 @@
+Family=path         n=4  trees=1  main-eigs distribution={2: 1}
+  sample: degseq=(2, 2, 1, 1) leaves=2 diam=3 Delta=2 branching=0 main_eigs=2
+Family=path         n=5  trees=1  main-eigs distribution={3: 1}
+  sample: degseq=(2, 2, 2, 1, 1) leaves=2 diam=4 Delta=2 branching=0 main_eigs=3
+Family=path         n=6  trees=1  main-eigs distribution={3: 1}
+  sample: degseq=(2, 2, 2, 2, 1, 1) leaves=2 diam=5 Delta=2 branching=0 main_eigs=3
+Family=path         n=7  trees=1  main-eigs distribution={4: 1}
+  sample: degseq=(2, 2, 2, 2, 2, 1, 1) leaves=2 diam=6 Delta=2 branching=0 main_eigs=4
+Family=star         n=1  trees=1  main-eigs distribution={1: 1}
+  sample: degseq=(0,) leaves=0 diam=0 Delta=0 branching=0 main_eigs=1
+Family=star         n=2  trees=1  main-eigs distribution={1: 1}
+  sample: degseq=(1, 1) leaves=2 diam=1 Delta=1 branching=0 main_eigs=1
+Family=star         n=3  trees=1  main-eigs distribution={2: 1}
+  sample: degseq=(2, 1, 1) leaves=2 diam=2 Delta=2 branching=0 main_eigs=2
+Family=star         n=4  trees=1  main-eigs distribution={2: 1}
+  sample: degseq=(3, 1, 1, 1) leaves=3 diam=2 Delta=3 branching=1 main_eigs=2
+Family=star         n=5  trees=1  main-eigs distribution={2: 1}
+  sample: degseq=(4, 1, 1, 1, 1) leaves=4 diam=2 Delta=4 branching=1 main_eigs=2
+Family=star         n=6  trees=1  main-eigs distribution={2: 1}
+  sample: degseq=(5, 1, 1, 1, 1, 1) leaves=5 diam=2 Delta=5 branching=1 main_eigs=2
+Family=star         n=7  trees=1  main-eigs distribution={2: 1}
+  sample: degseq=(6, 1, 1, 1, 1, 1, 1) leaves=6 diam=2 Delta=6 branching=1 main_eigs=2
+Family=double_star  n=5  trees=1  main-eigs distribution={4: 1}
+  sample: degseq=(3, 2, 1, 1, 1) leaves=3 diam=3 Delta=3 branching=1 main_eigs=4
+Family=double_star  n=6  trees=2  main-eigs distribution={2: 1, 4: 1}
+  sample: degseq=(3, 3, 1, 1, 1, 1) leaves=4 diam=3 Delta=3 branching=2 main_eigs=2
+Family=double_star  n=7  trees=2  main-eigs distribution={4: 2}
+  sample: degseq=(4, 3, 1, 1, 1, 1, 1) leaves=5 diam=3 Delta=4 branching=2 main_eigs=4
+Family=spider       n=6  trees=2  main-eigs distribution={4: 1, 5: 1}
+  sample: degseq=(3, 2, 2, 1, 1, 1) leaves=3 diam=4 Delta=3 branching=1 main_eigs=5
+Family=spider       n=7  trees=5  main-eigs distribution={2: 1, 4: 1, 5: 1, 6: 1, 7: 1}
+  sample: degseq=(3, 2, 2, 2, 1, 1, 1) leaves=3 diam=5 Delta=3 branching=1 main_eigs=6
+Family=caterpillar  n=7  trees=2  main-eigs distribution={3: 1, 6: 1}
+  sample: degseq=(3, 3, 2, 1, 1, 1, 1) leaves=4 diam=4 Delta=3 branching=2 main_eigs=3
+
+Interesting examples (main_eigs != 1):
+  fam=star, n=3, degseq=(2, 1, 1), main_eigs=2
+  fam=path, n=4, degseq=(2, 2, 1, 1), main_eigs=2
+  fam=star, n=4, degseq=(3, 1, 1, 1), main_eigs=2
+  fam=path, n=5, degseq=(2, 2, 2, 1, 1), main_eigs=3
+  fam=double_star, n=5, degseq=(3, 2, 1, 1, 1), main_eigs=4
+  fam=star, n=5, degseq=(4, 1, 1, 1, 1), main_eigs=2
+  fam=path, n=6, degseq=(2, 2, 2, 2, 1, 1), main_eigs=3
+  fam=spider, n=6, degseq=(3, 2, 2, 1, 1, 1), main_eigs=5
+  fam=spider, n=6, degseq=(3, 2, 2, 1, 1, 1), main_eigs=4
+  fam=double_star, n=6, degseq=(3, 3, 1, 1, 1, 1), main_eigs=2
+  fam=double_star, n=6, degseq=(4, 2, 1, 1, 1, 1), main_eigs=4
+  fam=star, n=6, degseq=(5, 1, 1, 1, 1, 1), main_eigs=2
+  fam=path, n=7, degseq=(2, 2, 2, 2, 2, 1, 1), main_eigs=4
+  fam=spider, n=7, degseq=(3, 2, 2, 2, 1, 1, 1), main_eigs=6
+  fam=spider, n=7, degseq=(3, 2, 2, 2, 1, 1, 1), main_eigs=7
+  fam=spider, n=7, degseq=(4, 2, 2, 1, 1, 1, 1), main_eigs=5
+  fam=spider, n=7, degseq=(3, 2, 2, 2, 1, 1, 1), main_eigs=2
+  fam=spider, n=7, degseq=(4, 2, 2, 1, 1, 1, 1), main_eigs=4
+  fam=caterpillar, n=7, degseq=(3, 3, 2, 1, 1, 1, 1), main_eigs=3
+  fam=caterpillar, n=7, degseq=(3, 3, 2, 1, 1, 1, 1), main_eigs=6
